@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de administración — Turnos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#f5f7fa;
+  --white:#ffffff;
+  --primary:#4f46e5;
+  --primary-light:#ede9fe;
+  --success:#16a34a;
+  --success-light:#dcfce7;
+  --warning:#d97706;
+  --warning-light:#fef3c7;
+  --danger:#dc2626;
+  --danger-light:#fef2f2;
+  --text:#111827;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+  --radius:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:1.2rem 2rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.topbar h1{font-size:1.3rem;font-weight:700;}
+.topbar a{color:var(--primary);font-size:.9rem;font-weight:500;text-decoration:none;}
+.container{max-width:1100px;margin:0 auto;padding:1.5rem;}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;}
+@media(max-width:760px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:1.2rem;}
+.stat-num{font-size:1.8rem;font-weight:700;}
+.stat-lbl{font-size:.8rem;color:var(--muted);margin-top:.2rem;}
+.stat-card.pendiente .stat-num{color:var(--warning);}
+.stat-card.confirmado .stat-num{color:var(--success);}
+.stat-card.cancelado .stat-num{color:var(--danger);}
+
+/* Filters */
+.filters{display:flex;gap:.8rem;margin-bottom:1.2rem;flex-wrap:wrap;align-items:center;}
+.filters input, .filters select{padding:.55rem .9rem;border:1.5px solid var(--border);border-radius:8px;font-family:'Inter',sans-serif;font-size:.9rem;background:var(--white);}
+.filters input:focus, .filters select:focus{outline:none;border-color:var(--primary);}
+.filters button{padding:.55rem 1.1rem;border-radius:8px;border:1.5px solid var(--border);background:var(--white);font-size:.9rem;font-weight:500;cursor:pointer;transition:all .2s;}
+.filters button:hover{border-color:var(--primary);color:var(--primary);}
+.filters button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+/* Table */
+.table-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th{text-align:left;padding:.8rem 1rem;background:var(--bg);font-weight:600;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--border);}
+td{padding:.9rem 1rem;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover{background:#fafbff;}
+.badge{display:inline-block;padding:.25rem .7rem;border-radius:999px;font-size:.75rem;font-weight:600;}
+.badge.pendiente{background:var(--warning-light);color:var(--warning);}
+.badge.confirmado{background:var(--success-light);color:var(--success);}
+.badge.cancelado{background:var(--danger-light);color:var(--danger);}
+.actions{display:flex;gap:.4rem;}
+.actions button{padding:.35rem .7rem;border-radius:6px;border:1px solid var(--border);background:var(--white);font-size:.78rem;font-weight:500;cursor:pointer;transition:all .2s;}
+.actions button.confirm{color:var(--success);border-color:var(--success-light);}
+.actions button.confirm:hover{background:var(--success-light);}
+.actions button.cancel{color:var(--danger);border-color:var(--danger-light);}
+.actions button.cancel:hover{background:var(--danger-light);}
+.actions button.del{color:var(--muted);}
+.actions button.del:hover{background:var(--bg);}
+.empty-state{text-align:center;padding:3rem;color:var(--muted);}
+.loading{text-align:center;padding:2rem;color:var(--muted);}
+.spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto .7rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.muted{color:var(--muted);font-size:.8rem;}
+@media(max-width:760px){
+  .table-wrap{overflow-x:auto;}
+  table{min-width:720px;}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>📋 Panel de turnos</h1>
+  <a href="index.html">← Ver vista de cliente</a>
+</div>
+
+<div class="container">
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-num" id="statTotal">–</div><div class="stat-lbl">Total turnos</div></div>
+    <div class="stat-card pendiente"><div class="stat-num" id="statPendiente">–</div><div class="stat-lbl">Pendientes</div></div>
+    <div class="stat-card confirmado"><div class="stat-num" id="statConfirmado">–</div><div class="stat-lbl">Confirmados</div></div>
+    <div class="stat-card cancelado"><div class="stat-num" id="statCancelado">–</div><div class="stat-lbl">Cancelados</div></div>
+  </div>
+
+  <div class="filters">
+    <input type="date" id="filtroFecha" onchange="cargarTurnos()">
+    <button onclick="limpiarFecha()">Limpiar fecha</button>
+    <button class="active" data-estado="" onclick="filtrarEstado('',this)">Todos</button>
+    <button data-estado="pendiente" onclick="filtrarEstado('pendiente',this)">Pendientes</button>
+    <button data-estado="confirmado" onclick="filtrarEstado('confirmado',this)">Confirmados</button>
+    <button data-estado="cancelado" onclick="filtrarEstado('cancelado',this)">Cancelados</button>
+    <span class="muted" style="margin-left:auto;">Actualiza automáticamente cada 15s</span>
+  </div>
+
+  <div class="table-wrap">
+    <div id="loading" class="loading"><div class="spinner"></div>Cargando turnos...</div>
+    <table id="tabla" style="display:none;">
+      <thead>
+        <tr>
+          <th>Fecha</th><th>Hora</th><th>Cliente</th><th>Contacto</th>
+          <th>Servicio</th><th>Precio</th><th>Estado</th><th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" style="display:none;">No hay turnos para mostrar con estos filtros.</div>
+  </div>
+</div>
+
+<script>
+const API='';
+let estadoFiltro='';
+
+async function cargarTurnos(){
+  const fecha=document.getElementById('filtroFecha').value;
+  let url=`${API}/api/admin/turnos?`;
+  if(fecha) url+=`fecha=${fecha}&`;
+  if(estadoFiltro) url+=`estado=${estadoFiltro}&`;
+
+  try{
+    const res=await fetch(url);
+    const turnos=await res.json();
+    renderTabla(turnos);
+    renderStats(turnos, !!fecha || !!estadoFiltro);
+  }catch(e){
+    document.getElementById('loading').textContent='Error al conectar con el servidor.';
+  }
+}
+
+function renderStats(turnosFiltrados, filtrosActivos){
+  // Para stats globales, pedimos todo sin filtro si hay filtros activos
+  if(!filtrosActivos){
+    document.getElementById('statTotal').textContent=turnosFiltrados.length;
+    document.getElementById('statPendiente').textContent=turnosFiltrados.filter(t=>t.estado==='pendiente').length;
+    document.getElementById('statConfirmado').textContent=turnosFiltrados.filter(t=>t.estado==='confirmado').length;
+    document.getElementById('statCancelado').textContent=turnosFiltrados.filter(t=>t.estado==='cancelado').length;
+  } else {
+    fetch(`${API}/api/admin/turnos`).then(r=>r.json()).then(all=>{
+      document.getElementById('statTotal').textContent=all.length;
+      document.getElementById('statPendiente').textContent=all.filter(t=>t.estado==='pendiente').length;
+      document.getElementById('statConfirmado').textContent=all.filter(t=>t.estado==='confirmado').length;
+      document.getElementById('statCancelado').textContent=all.filter(t=>t.estado==='cancelado').length;
+    });
+  }
+}
+
+function renderTabla(turnos){
+  document.getElementById('loading').style.display='none';
+  const tabla=document.getElementById('tabla');
+  const tbody=document.getElementById('tbody');
+  const empty=document.getElementById('emptyState');
+
+  if(turnos.length===0){
+    tabla.style.display='none';
+    empty.style.display='block';
+    return;
+  }
+  tabla.style.display='table';
+  empty.style.display='none';
+
+  tbody.innerHTML=turnos.map(t=>{
+    const fecha=new Date(t.fecha+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+    return `
+    <tr>
+      <td>${fecha}</td>
+      <td><strong>${t.hora}</strong></td>
+      <td>${t.nombre}</td>
+      <td>
+        <div>${t.email}</div>
+        ${t.telefono?`<div class="muted">${t.telefono}</div>`:''}
+      </td>
+      <td>${t.servicio}<div class="muted">${t.duracion} min</div></td>
+      <td>$${t.precio.toLocaleString('es-AR')}</td>
+      <td><span class="badge ${t.estado}">${capitalize(t.estado)}</span></td>
+      <td>
+        <div class="actions">
+          ${t.estado!=='confirmado'?`<button class="confirm" onclick="cambiarEstado('${t.id}','confirmado')">Confirmar</button>`:''}
+          ${t.estado!=='cancelado'?`<button class="cancel" onclick="cambiarEstado('${t.id}','cancelado')">Cancelar</button>`:''}
+          <button class="del" onclick="eliminarTurno('${t.id}')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function capitalize(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+
+async function cambiarEstado(id, estado){
+  await fetch(`${API}/api/admin/turnos/${id}`,{
+    method:'PUT', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({estado})
+  });
+  cargarTurnos();
+}
+
+async function eliminarTurno(id){
+  if(!confirm('¿Eliminar este turno definitivamente?')) return;
+  await fetch(`${API}/api/admin/turnos/${id}`,{method:'DELETE'});
+  cargarTurnos();
+}
+
+function filtrarEstado(estado, btn){
+  estadoFiltro=estado;
+  document.querySelectorAll('.filters button[data-estado]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  cargarTurnos();
+}
+
+function limpiarFecha(){
+  document.getElementById('filtroFecha').value='';
+  cargarTurnos();
+}
+
+cargarTurnos();
+setInterval(cargarTurnos, 15000);
+</script>
+</body>
+</html>

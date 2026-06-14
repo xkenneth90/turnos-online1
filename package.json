@@ -1,0 +1,10 @@
+{
+  "name": "turnos-online",
+  "version": "1.0.0",
+  "description": "Sistema de reserva de turnos online - Telar",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

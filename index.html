@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reservar turno — Centro de Atención</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#f5f7fa;
+  --white:#ffffff;
+  --primary:#4f46e5;
+  --primary-light:#ede9fe;
+  --success:#16a34a;
+  --success-light:#dcfce7;
+  --danger:#dc2626;
+  --text:#111827;
+  --muted:#6b7280;
+  --border:#e5e7eb;
+  --radius:12px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;padding:2rem 1rem;}
+h1{font-size:1.6rem;font-weight:700;margin-bottom:.25rem;}
+.subtitle{color:var(--muted);font-size:.95rem;margin-bottom:2rem;}
+.container{max-width:560px;margin:0 auto;}
+/* Steps */
+.steps{display:flex;gap:0;margin-bottom:2rem;}
+.step{display:flex;align-items:center;gap:.5rem;flex:1;}
+.step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;background:var(--border);color:var(--muted);flex-shrink:0;transition:all .3s;}
+.step-lbl{font-size:.8rem;font-weight:500;color:var(--muted);transition:color .3s;}
+.step.active .step-num{background:var(--primary);color:#fff;}
+.step.active .step-lbl{color:var(--primary);}
+.step.done .step-num{background:var(--success);color:#fff;}
+.step.done .step-lbl{color:var(--success);}
+.step-line{flex:1;height:2px;background:var(--border);margin:0 .4rem;margin-bottom:.1rem;transition:background .3s;}
+.step.done + .step-line, .step.done ~ .step .step-line{background:var(--success);}
+/* Cards */
+.card{background:var(--white);border-radius:var(--radius);border:1px solid var(--border);padding:1.8rem;margin-bottom:1rem;}
+.card h2{font-size:1.05rem;font-weight:600;margin-bottom:1.2rem;}
+/* Service grid */
+.services-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;}
+@media(max-width:400px){.services-grid{grid-template-columns:1fr;}}
+.service-opt{border:2px solid var(--border);border-radius:10px;padding:1rem;cursor:pointer;transition:all .2s;}
+.service-opt:hover{border-color:var(--primary);background:var(--primary-light);}
+.service-opt.selected{border-color:var(--primary);background:var(--primary-light);}
+.service-name{font-weight:600;font-size:.9rem;margin-bottom:.3rem;}
+.service-meta{font-size:.78rem;color:var(--muted);}
+.service-price{font-weight:700;color:var(--primary);margin-top:.5rem;font-size:.95rem;}
+/* Date */
+input[type="date"], input[type="text"], input[type="email"], input[type="tel"]{
+  width:100%;padding:.7rem 1rem;border:1.5px solid var(--border);border-radius:8px;
+  font-size:.95rem;font-family:'Inter',sans-serif;color:var(--text);background:var(--white);
+  transition:border-color .2s;
+}
+input:focus{outline:none;border-color:var(--primary);}
+/* Time slots */
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:1rem;}
+@media(max-width:360px){.slots{grid-template-columns:repeat(3,1fr);}}
+.slot{padding:.55rem;border:1.5px solid var(--border);border-radius:8px;text-align:center;font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;}
+.slot:hover{border-color:var(--primary);color:var(--primary);}
+.slot.selected{background:var(--primary);border-color:var(--primary);color:#fff;}
+.slot.empty{background:var(--bg);color:var(--muted);font-style:italic;grid-column:1/-1;text-align:center;cursor:default;border:none;padding:1.5rem;}
+/* Form */
+.form-group{margin-bottom:1rem;}
+.form-group label{display:block;font-size:.85rem;font-weight:500;color:var(--muted);margin-bottom:.4rem;}
+/* Buttons */
+.btn{padding:.75rem 1.5rem;border-radius:8px;font-weight:600;font-size:.95rem;cursor:pointer;border:none;transition:all .2s;font-family:'Inter',sans-serif;}
+.btn-primary{background:var(--primary);color:#fff;width:100%;}
+.btn-primary:hover{background:#4338ca;}
+.btn-primary:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+.btn-secondary{background:transparent;color:var(--muted);border:1.5px solid var(--border);padding:.65rem 1.2rem;font-size:.9rem;}
+.btn-secondary:hover{border-color:var(--text);color:var(--text);}
+.btns{display:flex;gap:.8rem;align-items:center;}
+/* Summary */
+.summary-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--border);font-size:.9rem;}
+.summary-row:last-child{border-bottom:none;}
+.summary-row .label{color:var(--muted);}
+.summary-row .val{font-weight:600;}
+/* Success */
+.success-screen{text-align:center;padding:2rem;}
+.success-icon{width:64px;height:64px;background:var(--success-light);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;}
+.success-icon svg{width:32px;height:32px;color:var(--success);}
+.success-screen h2{font-size:1.4rem;margin-bottom:.5rem;}
+.success-screen p{color:var(--muted);font-size:.95rem;line-height:1.6;}
+.ref-box{background:var(--primary-light);border-radius:10px;padding:1rem;margin:1.2rem 0;font-family:monospace;font-size:.9rem;color:var(--primary);font-weight:600;word-break:break-all;}
+/* Alert */
+.alert{padding:.8rem 1rem;border-radius:8px;font-size:.88rem;margin-bottom:1rem;}
+.alert-error{background:#fef2f2;border:1px solid #fecaca;color:var(--danger);}
+/* loading */
+.loading{display:none;text-align:center;padding:1.5rem;color:var(--muted);font-size:.9rem;}
+.spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto .7rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+/* Admin link */
+.admin-link{text-align:center;margin-top:1.5rem;font-size:.85rem;color:var(--muted);}
+.admin-link a{color:var(--primary);font-weight:500;}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Reservar turno</h1>
+  <p class="subtitle">Centro de Atención — elegí tu servicio, fecha y horario en segundos.</p>
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step active" id="s1"><div class="step-num">1</div><div class="step-lbl">Servicio</div></div>
+    <div class="step-line"></div>
+    <div class="step" id="s2"><div class="step-num">2</div><div class="step-lbl">Fecha y hora</div></div>
+    <div class="step-line"></div>
+    <div class="step" id="s3"><div class="step-num">3</div><div class="step-lbl">Tus datos</div></div>
+    <div class="step-line"></div>
+    <div class="step" id="s4"><div class="step-num">4</div><div class="step-lbl">Confirmación</div></div>
+  </div>
+
+  <div id="alert" class="alert alert-error" style="display:none;"></div>
+
+  <!-- PASO 1: SERVICIO -->
+  <div id="paso1" class="card">
+    <h2>¿Qué servicio necesitás?</h2>
+    <div class="services-grid" id="servicesGrid">
+      <div style="color:var(--muted);font-size:.9rem;">Cargando servicios...</div>
+    </div>
+    <div style="margin-top:1.2rem;">
+      <button class="btn btn-primary" id="btn1" onclick="goStep(2)" disabled>Continuar</button>
+    </div>
+  </div>
+
+  <!-- PASO 2: FECHA Y HORA -->
+  <div id="paso2" class="card" style="display:none;">
+    <h2>Elegí fecha y horario</h2>
+    <input type="date" id="fechaInput" onchange="loadSlots()" style="margin-bottom:1rem;">
+    <div class="loading" id="loadingSlots"><div class="spinner"></div>Buscando horarios...</div>
+    <div class="slots" id="slotsGrid"></div>
+    <div style="margin-top:1.2rem;" class="btns">
+      <button class="btn btn-secondary" onclick="goStep(1)">← Volver</button>
+      <button class="btn btn-primary" id="btn2" onclick="goStep(3)" disabled style="flex:1;">Continuar</button>
+    </div>
+  </div>
+
+  <!-- PASO 3: DATOS -->
+  <div id="paso3" class="card" style="display:none;">
+    <h2>Tus datos de contacto</h2>
+    <div class="form-group"><label>Nombre completo *</label><input type="text" id="nombre" placeholder="Ej: María González"></div>
+    <div class="form-group"><label>Email *</label><input type="email" id="email" placeholder="tu@email.com"></div>
+    <div class="form-group"><label>Teléfono / WhatsApp</label><input type="tel" id="telefono" placeholder="+54 9 ..."></div>
+    <div class="btns">
+      <button class="btn btn-secondary" onclick="goStep(2)">← Volver</button>
+      <button class="btn btn-primary" onclick="goStep(4)" style="flex:1;">Revisar reserva</button>
+    </div>
+  </div>
+
+  <!-- PASO 4: RESUMEN -->
+  <div id="paso4" class="card" style="display:none;">
+    <h2>Revisá tu reserva</h2>
+    <div id="resumen"></div>
+    <div class="btns" style="margin-top:1.4rem;">
+      <button class="btn btn-secondary" onclick="goStep(3)">← Volver</button>
+      <button class="btn btn-primary" id="btnConfirmar" onclick="confirmarTurno()" style="flex:1;">Confirmar turno</button>
+    </div>
+  </div>
+
+  <!-- ÉXITO -->
+  <div id="pasoOk" class="card" style="display:none;">
+    <div class="success-screen">
+      <div class="success-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2>¡Turno reservado!</h2>
+      <p>Guardá tu número de referencia. Te contactaremos por email para confirmar el turno.</p>
+      <div class="ref-box" id="refBox"></div>
+      <p style="font-size:.85rem;color:var(--muted);">¿Tenés alguna duda? Escribinos a contacto@ejemplo.com</p>
+      <button class="btn btn-primary" onclick="resetForm()" style="margin-top:1.4rem;">Reservar otro turno</button>
+    </div>
+  </div>
+
+  <div class="admin-link">¿Sos del equipo? <a href="admin.html">Ir al panel admin →</a></div>
+</div>
+
+<script>
+const API = '';
+let selServicio = null, selFecha = null, selHora = null;
+
+async function loadServicios(){
+  try{
+    const res = await fetch(`${API}/api/servicios`);
+    const data = await res.json();
+    const grid = document.getElementById('servicesGrid');
+    grid.innerHTML = data.map(s=>`
+      <div class="service-opt" onclick="selectServicio('${s.id}',this)" data-id="${s.id}">
+        <div class="service-name">${s.nombre}</div>
+        <div class="service-meta">${s.duracion} min</div>
+        <div class="service-price">$${s.precio.toLocaleString('es-AR')}</div>
+      </div>`).join('');
+  }catch(e){showAlert('No se pudo conectar con el servidor.');}
+}
+
+function selectServicio(id, el){
+  document.querySelectorAll('.service-opt').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selServicio = id;
+  document.getElementById('btn1').disabled = false;
+}
+
+async function loadSlots(){
+  selHora = null;
+  document.getElementById('btn2').disabled = true;
+  const fecha = document.getElementById('fechaInput').value;
+  if(!fecha||!selServicio) return;
+  selFecha = fecha;
+  const loading = document.getElementById('loadingSlots');
+  const grid = document.getElementById('slotsGrid');
+  loading.style.display='block'; grid.innerHTML='';
+  try{
+    const res = await fetch(`${API}/api/disponibilidad?fecha=${fecha}&servicioId=${selServicio}`);
+    const data = await res.json();
+    loading.style.display='none';
+    if(!data.disponibles||data.disponibles.length===0){
+      grid.innerHTML=`<div class="slot empty">${data.mensaje||'Sin horarios disponibles para esta fecha.'}</div>`;
+    } else {
+      grid.innerHTML = data.disponibles.map(h=>`
+        <div class="slot" onclick="selectSlot('${h}',this)">${h}</div>`).join('');
+    }
+  }catch(e){loading.style.display='none'; grid.innerHTML='<div class="slot empty">Error al cargar horarios.</div>';}
+}
+
+function selectSlot(hora, el){
+  document.querySelectorAll('.slot').forEach(e=>e.classList.remove('selected'));
+  el.classList.add('selected');
+  selHora = hora;
+  document.getElementById('btn2').disabled = false;
+}
+
+function goStep(n){
+  hideAlert();
+  if(n===2){ if(!selServicio){showAlert('Seleccioná un servicio.'); return;} setMinDate(); }
+  if(n===3){ if(!selFecha||!selHora){showAlert('Elegí una fecha y un horario.'); return;} }
+  if(n===4){
+    const nombre=document.getElementById('nombre').value.trim();
+    const email=document.getElementById('email').value.trim();
+    if(!nombre||!email){showAlert('Nombre y email son obligatorios.'); return;}
+    buildResumen();
+  }
+  [1,2,3,4].forEach(i=>{ document.getElementById(`paso${i}`).style.display='none'; document.getElementById(`s${i}`).classList.remove('active','done'); });
+  document.getElementById(`paso${n}`).style.display='block';
+  for(let i=1;i<n;i++) document.getElementById(`s${i}`).classList.add('done');
+  document.getElementById(`s${n}`).classList.add('active');
+  if(n===2 && selFecha) loadSlots();
+}
+
+function setMinDate(){
+  const today=new Date().toISOString().split('T')[0];
+  const fi=document.getElementById('fechaInput');
+  fi.min=today;
+  if(!fi.value) fi.value=today;
+}
+
+function buildResumen(){
+  const servicioEl = document.querySelector(`.service-opt.selected`);
+  const nombre=document.getElementById('nombre').value.trim();
+  const email=document.getElementById('email').value.trim();
+  const telefono=document.getElementById('telefono').value.trim();
+  const fecha = new Date(selFecha+'T12:00:00').toLocaleDateString('es-AR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('resumen').innerHTML=`
+    <div class="summary-row"><span class="label">Servicio</span><span class="val">${servicioEl.querySelector('.service-name').textContent}</span></div>
+    <div class="summary-row"><span class="label">Precio</span><span class="val">${servicioEl.querySelector('.service-price').textContent}</span></div>
+    <div class="summary-row"><span class="label">Fecha</span><span class="val" style="text-transform:capitalize">${fecha}</span></div>
+    <div class="summary-row"><span class="label">Horario</span><span class="val">${selHora} hs</span></div>
+    <div class="summary-row"><span class="label">Nombre</span><span class="val">${nombre}</span></div>
+    <div class="summary-row"><span class="label">Email</span><span class="val">${email}</span></div>
+    ${telefono?`<div class="summary-row"><span class="label">Teléfono</span><span class="val">${telefono}</span></div>`:''}
+  `;
+}
+
+async function confirmarTurno(){
+  const btn=document.getElementById('btnConfirmar');
+  btn.disabled=true; btn.textContent='Reservando...';
+  try{
+    const res=await fetch(`${API}/api/turnos`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        nombre:document.getElementById('nombre').value.trim(),
+        email:document.getElementById('email').value.trim(),
+        telefono:document.getElementById('telefono').value.trim(),
+        fecha:selFecha, hora:selHora, servicioId:selServicio
+      })
+    });
+    const data=await res.json();
+    if(!res.ok){ showAlert(data.error||'Error al reservar.'); btn.disabled=false; btn.textContent='Confirmar turno'; return; }
+    document.getElementById('paso4').style.display='none';
+    document.getElementById('pasoOk').style.display='block';
+    document.getElementById('s4').classList.add('done');
+    document.getElementById('refBox').textContent='REF-'+data.turno.id.split('-')[0].toUpperCase();
+  }catch(e){ showAlert('Error de conexión. Intentá nuevamente.'); btn.disabled=false; btn.textContent='Confirmar turno'; }
+}
+
+function resetForm(){
+  selServicio=null; selFecha=null; selHora=null;
+  document.getElementById('nombre').value='';
+  document.getElementById('email').value='';
+  document.getElementById('telefono').value='';
+  document.getElementById('fechaInput').value='';
+  document.getElementById('slotsGrid').innerHTML='';
+  document.getElementById('pasoOk').style.display='none';
+  document.getElementById('paso1').style.display='block';
+  [1,2,3,4].forEach(i=>document.getElementById(`s${i}`).classList.remove('active','done'));
+  document.getElementById('s1').classList.add('active');
+  document.getElementById('btn1').disabled=true;
+  loadServicios();
+}
+
+function showAlert(msg){ const a=document.getElementById('alert'); a.textContent=msg; a.style.display='block'; window.scrollTo(0,0); }
+function hideAlert(){ document.getElementById('alert').style.display='none'; }
+
+loadServicios();
+</script>
+</body>
+</html>
